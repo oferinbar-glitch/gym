@@ -449,7 +449,7 @@ body.resting .toast{bottom:calc(160px + env(safe-area-inset-bottom))}
 <script>
 "use strict";
 {
-const VERSION='2.4';
+const VERSION='2.5';
 
 /* =========================================================
    התוכנית — לשנות כאן תרגילים / סדר / יעדים.
@@ -817,7 +817,8 @@ function rInput(e,i,j,c,pv){
   return`<input class="in${v!==''?' has':''}" ${at(e,i,j)} data-f="r" inputmode="numeric" enterkeyhint="next" placeholder="${ph}" value="${v}" aria-label="חזרות">`;
 }
 const dropCount=(d,e,i,c,pv)=>Math.max(c&&c.d?c.d.length:0,hideGhost.has(d+'|'+e.id+'|'+i)?0:(pv&&pv.d?pv.d.filter(filledD).length:0));
-function ghostOf(e,i,pv,d){const pl=planOf(d,e.id);return has(pl)?Object.assign({},pv||{},{w:pl}):pv}
+// הערכים הדהויים בסטי העבודה הם תמיד מהאימון הקודם (משקל החימום לא משפיע עליהם)
+function ghostOf(e,i,pv,d){return pv}
 function setBlock(e,i,c,pv,d){
   const done=isDone(c,e);
   let h=`<div class="set${e.bw?' bw':''}${done?' done':''}" data-i="${i}">
@@ -963,15 +964,6 @@ function refreshWu(id){const e=EX[id],el=document.querySelector(`#ex-${id} .wu`)
   const f=document.activeElement&&document.activeElement.id==='pl-'+id;
   el.outerHTML=wuHtml(e,cur);
   if(f){const n=document.getElementById('pl-'+id);if(n){n.focus();const L=n.value.length;try{n.setSelectionRange(L,L)}catch(err){}}}
-}
-// משקל העבודה המתוכנן הופך לערך הדהוי של המשקל בסטי העבודה
-function applyPlan(id){
-  const e=EX[id],plan=planOf(cur,id);
-  document.querySelectorAll(`#ex-${id} .set[data-i]:not(.drop):not(.hd)`).forEach(row=>{
-    const i=+row.dataset.i,pv=prevSet(id,cur,i),wi=row.querySelector('[data-f="w"]');if(!wi)return;
-    const ph=has(plan)?plan:pv&&pv.w;wi.placeholder=has(ph)?fmt(ph):'';
-    const tt=row.querySelector('.tot');if(tt&&!wi.value)tt.textContent=totTxt(e,null,ph);
-  });
 }
 /* ---------- טיימר מנוחה ---------- */
 // נשמר כזמן סיום, כך שהוא נכון גם אחרי יציאה וחזרה לאפליקציה
@@ -1295,7 +1287,7 @@ document.addEventListener('click',ev=>{
     case'rest-adj':adjRest(+v);break;
     case'plan-ok':{const id=b.dataset.ex,e=EX[id];
       if(!has(planOf(cur,id))){const p=prevSess(id,cur),l=p&&best(p.a,e);if(!l){document.getElementById('pl-'+id).focus();break}wuSet(cur,id,w=>{w.p=l.w;w.d=[]})}
-      haptic();refreshWu(id);applyPlan(id);break}
+      haptic();refreshWu(id);break}
     case'wu-done':{const id=b.dataset.ex,k=+b.dataset.i;wuSet(cur,id,w=>{w.d[k]=!w.d[k]});haptic();
       const w=wuOf(cur,id),n=wuSets(EX[id],w.p).length;if(n&&w.d.filter(Boolean).length>=n){wuOpen.delete(id);setTimeout(()=>refreshWu(id),350)}
       b.closest('.wrow').classList.toggle('done',!!w.d[k]);break}
@@ -1323,7 +1315,7 @@ view.addEventListener('input',ev=>{
     const tt=t.parentElement.querySelector('.tot');if(tt){const p=prevSess(id,cur),l=p&&best(p.a,e);tt.textContent=totTxt(e,val,l&&l.w);tt.classList.toggle('g',val==null)}
     const wr=document.querySelector(`#ex-${id} .wur`);if(wr){const tmp=document.createElement('div');tmp.innerHTML=wuHtml(e,cur);const nw=tmp.querySelector('.wur');if(nw)wr.replaceWith(nw)}
     const ok=document.querySelector(`#ex-${id} [data-act="plan-ok"]`);if(ok)ok.classList.toggle('on',val!=null);
-    applyPlan(id);return;
+    return;
   }
   const f=t.dataset.f,raw=t.value,id=t.dataset.ex,i=+t.dataset.i,j=t.dataset.j!=null?+t.dataset.j:null;
   const c=f==='w'?raw.replace(/,/g,'.').replace(/[^\d.]/g,'').replace(/(\..*)\./g,'$1').slice(0,6):raw.replace(/\D/g,'').slice(0,3);
@@ -1332,7 +1324,7 @@ view.addEventListener('input',ev=>{
   setVal(cur,id,i,f,val,j);
   t.classList.toggle('has',t.value!=='');
   const box=t.parentElement;
-  if(box.classList.contains('wbox')){const e=EX[id],pv=prevSet(id,cur,i),pl=planOf(cur,id),pw=j==null?(has(pl)?pl:pv&&pv.w):(pv&&pv.d&&pv.d[j]&&pv.d[j].w);const sp=box.querySelector('.tot');sp.textContent=totTxt(e,val,pw);sp.classList.toggle('g',val==null)}
+  if(box.classList.contains('wbox')){const e=EX[id],pv=prevSet(id,cur,i),pw=j==null?(pv&&pv.w):(pv&&pv.d&&pv.d[j]&&pv.d[j].w);const sp=box.querySelector('.tot');sp.textContent=totTxt(e,val,pw);sp.classList.toggle('g',val==null)}
   rowUpdate(id,i);refresh(id);
 });
 view.addEventListener('keydown',ev=>{
